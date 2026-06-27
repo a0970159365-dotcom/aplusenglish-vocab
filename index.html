@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空中美語─單字進擊 2026.05</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; }
+.opt-btn { border: 2px solid; transition: all 0.15s; cursor: pointer; }
+.opt-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.12); }
+.opt-btn:disabled { cursor: default; }
+.opt-btn.correct { background: #16a34a !important; color: white !important; border-color: #16a34a !important; }
+.opt-btn.wrong   { background: #dc2626 !important; color: white !important; border-color: #dc2626 !important; }
+.opt-btn.reveal  { background: #16a34a !important; color: white !important; border-color: #16a34a !important; }
+.mode-tab { transition: all 0.15s; }
+.unit-pill { transition: all 0.15s; cursor: pointer; }
+.unit-pill.active { background: #3b82f6 !important; color: white !important; border-color: #3b82f6 !important; }
+@keyframes fadeSlide { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+.fade-in { animation: fadeSlide 0.25s ease; }
+.speak-btn { cursor: pointer; transition: transform 0.1s, color 0.1s; user-select: none; }
+.speak-btn:active { transform: scale(0.82); }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- HEADER -->
+<header class="bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 px-4 pt-5 pb-3 shadow-2xl sticky top-0 z-40">
+  <div class="max-w-lg mx-auto">
+    <!-- Title + Score -->
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center text-xl shadow-lg flex-shrink-0">⚡</div>
+      <div>
+        <h1 class="text-white font-extrabold text-base leading-tight">空中美語</h1>
+        <p class="text-blue-300 text-xs font-bold tracking-widest">單字進擊 · 2026.05</p>
+      </div>
+      <div class="ml-auto flex gap-2 flex-shrink-0">
+        <div class="bg-slate-800 rounded-lg px-2.5 py-1 text-center">
+          <p class="text-blue-300 font-extrabold text-sm leading-none" id="stat-total">0</p>
+          <p class="text-slate-500 text-xs">練習</p>
+        </div>
+        <div class="bg-slate-800 rounded-lg px-2.5 py-1 text-center">
+          <p class="text-green-400 font-extrabold text-sm leading-none" id="stat-correct">0</p>
+          <p class="text-slate-500 text-xs">答對</p>
+        </div>
+        <div class="bg-slate-800 rounded-lg px-2.5 py-1 text-center">
+          <p class="text-red-400 font-extrabold text-sm leading-none" id="stat-wrong">0</p>
+          <p class="text-slate-500 text-xs">答錯</p>
+        </div>
+      </div>
+    </div>
+    <!-- Unit Pills -->
+    <div class="flex gap-1.5 flex-wrap mb-3" id="unit-pills"></div>
+    <!-- Mode Tabs -->
+    <div class="flex bg-slate-800/70 rounded-xl p-1 gap-1">
+      <button onclick="setMode('vocab')" id="tab-vocab"
+        class="mode-tab flex-1 text-xs font-bold py-2 rounded-lg bg-blue-600 text-white">📚 單字複習</button>
+      <button onclick="setMode('sentence')" id="tab-sentence"
+        class="mode-tab flex-1 text-xs font-bold py-2 rounded-lg text-slate-400">✏️ 句子填空</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-lg mx-auto px-4 py-4">
+  <!-- Quiz Area -->
+  <div id="quiz-area">
+    <!-- Progress -->
+    <div class="flex items-center gap-2 mb-3">
+      <div class="flex-1 bg-slate-800 rounded-full h-2">
+        <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width:0%"></div>
+      </div>
+      <span id="q-counter" class="text-slate-400 text-xs w-10 text-right flex-shrink-0">1/1</span>
+    </div>
+    <!-- Question Card -->
+    <div id="q-card" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 mb-4 fade-in">
+      <div id="q-content" class="text-center"></div>
+    </div>
+    <!-- Options -->
+    <div id="options" class="grid grid-cols-2 gap-3 mb-4"></div>
+    <!-- Feedback -->
+    <div id="feedback" class="hidden rounded-xl bg-slate-800 border border-slate-700 p-4 mb-4 text-center">
+      <p id="feedback-icon" class="text-3xl mb-1"></p>
+      <p id="feedback-text" class="font-bold text-base mb-2"></p>
+      <p id="feedback-sub" class="text-slate-300 text-sm leading-relaxed"></p>
+    </div>
+    <!-- Next -->
+    <button id="next-btn" onclick="nextQ()"
+      class="hidden w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-colors text-sm">
+      下一題 →
+    </button>
+  </div>
+
+  <!-- Done Screen -->
+  <div id="done-screen" class="hidden fade-in pb-10">
+    <!-- Summary -->
+    <div class="text-center pt-8 pb-5">
+      <div class="text-5xl mb-3">🏆</div>
+      <h2 class="text-white font-extrabold text-2xl mb-4">全部完成！</h2>
+      <div class="flex justify-center gap-3 mb-4">
+        <div class="bg-slate-800 rounded-xl px-4 py-3 min-w-16">
+          <p class="text-blue-300 font-extrabold text-2xl" id="fs-total">0</p>
+          <p class="text-slate-400 text-xs mt-0.5">練習題數</p>
+        </div>
+        <div class="bg-slate-800 rounded-xl px-4 py-3 min-w-16">
+          <p class="text-green-400 font-extrabold text-2xl" id="fs-correct">0</p>
+          <p class="text-slate-400 text-xs mt-0.5">答對</p>
+        </div>
+        <div class="bg-slate-800 rounded-xl px-4 py-3 min-w-16">
+          <p class="text-red-400 font-extrabold text-2xl" id="fs-wrong">0</p>
+          <p class="text-slate-400 text-xs mt-0.5">答錯</p>
+        </div>
+      </div>
+      <p id="final-rank" class="text-slate-400 text-base mb-5"></p>
+      <button onclick="restart(false)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-7 py-3 rounded-xl transition-colors text-sm">🔄 全部再來一次</button>
+    </div>
+    <!-- Wrong section: always in DOM, JS fills content -->
+    <div id="wrong-section" style="margin-top:20px;padding:0 4px 24px">
+      <div id="wrong-inner" style="background:#3b0d0d;border:2px solid #991b1b;border-radius:16px;padding:16px">
+        <p id="wrong-title" style="color:#fca5a5;font-weight:700;font-size:14px;margin:0 0 12px 0">載入中…</p>
+        <div id="wrong-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── VOCAB DATA (2026年5月 · 空中美語單字進擊) ───────────────────────────
+// 每個字含：unit / word / phone音標 / pos詞性 / zh中文 / sent例句 / blank挖空句 / fill填空答案 / sentZh中文句意 / explain文法解析
+const VOCAB = [
+  // ── Unit 1 (05/01) ──
+  { unit:1, word:'lie', phone:'laɪ', pos:'v.', zh:'說謊',
+    sent:'Vincent lied about his grades to his parents. He actually got a C, not an A.',
+    blank:'Vincent _____ about his grades to his parents.', fill:'lied',
+    sentZh:'Vincent 對父母謊報成績，他其實拿了 C，不是 A。',
+    explain:'lie（說謊）作動詞，過去式為 lied（注意：「說謊」的 lie 過去式是 lied，不是 lay）。' },
+  { unit:1, word:'arrange', phone:'əˈrendʒ', pos:'v.', zh:'安排；籌劃',
+    sent:'Matt arranged the time and place for the school party.',
+    blank:'Matt _____ the time and place for the school party.', fill:'arranged',
+    sentZh:'Matt 安排了學校派對的時間和地點。',
+    explain:'arrange（安排）作動詞，過去式字尾加 -d 變成 arranged。' },
+  { unit:1, word:'tired', phone:'taɪrd', pos:'adj.', zh:'疲倦的；累的',
+    sent:'Tracy is tired and wants to sleep after work.',
+    blank:'Tracy is _____ and wants to sleep after work.', fill:'tired',
+    sentZh:'Tracy 累了，下班後想睡覺。',
+    explain:'tired（疲倦的）是形容詞，be tired 表示「感到累」。' },
+  { unit:1, word:'match', phone:'mætʃ', pos:'n.', zh:'（尤指體育）比賽',
+    sent:'Moses played in an exciting tennis match, and he won in the end.',
+    blank:'Moses played in an exciting tennis _____, and he won in the end.', fill:'match',
+    sentZh:'Moses 打了一場精彩的網球比賽，最後贏了。',
+    explain:'match（比賽）是名詞，a tennis match 指「一場網球比賽」。' },
+
+  // ── Unit 2 (05/04) ──
+  { unit:2, word:'friendship', phone:'ˈfrɛndʃɪp', pos:'n.', zh:'友誼',
+    sent:'Phoebe and Monica have a strong friendship. They always trust and help each other.',
+    blank:'Phoebe and Monica have a strong _____.', fill:'friendship',
+    sentZh:'Phoebe 和 Monica 有深厚的友誼，她們總是互相信任、互相幫助。',
+    explain:'friendship（友誼）是名詞，a strong friendship 表示「深厚的友誼」。' },
+  { unit:2, word:'farm', phone:'fɑrm', pos:'n.', zh:'農場',
+    sent:'There are two chickens, three pigs, and four cows on the farm.',
+    blank:'There are two chickens, three pigs, and four cows on the _____.', fill:'farm',
+    sentZh:'農場裡有兩隻雞、三頭豬和四頭牛。',
+    explain:'farm（農場）是名詞，on the farm 表示「在農場裡」。' },
+  { unit:2, word:'look at', phone:'lʊk æt', pos:'phr.', zh:'看；看著',
+    sent:'Look at that bird in the tree! It has beautiful colors.',
+    blank:'_____ that bird in the tree! It has beautiful colors.', fill:'Look at',
+    sentZh:'看那棵樹上的鳥！牠有美麗的色彩。',
+    explain:'look at（看著）是片語動詞，後接受詞表示「注視某物」。' },
+  { unit:2, word:'refuse', say:'to refuse', audio:'https://api.dictionaryapi.dev/media/pronunciations/en/refuse-2-us.mp3', phone:'rɪˈfjuz', pos:'v.', zh:'拒絕',
+    sent:'My cat refused to come inside. She wanted to stay in the garden.',
+    blank:'My cat _____ to come inside.', fill:'refused',
+    sentZh:'我的貓拒絕進屋，她想待在花園裡。',
+    explain:'refuse（拒絕）作動詞，refuse to do 表示「拒絕做某事」，過去式為 refused。' },
+
+  // ── Unit 2 (05/05) ──
+  { unit:2, word:'hop', phone:'hɑp', pos:'v.', zh:'（動物）蹦跳',
+    sent:'The rabbit hopped lightly and quickly across the grass.',
+    blank:'The rabbit _____ lightly and quickly across the grass.', fill:'hopped',
+    sentZh:'兔子輕快地蹦跳著穿過草地。',
+    explain:'hop（蹦跳）作動詞，過去式字尾雙寫 p 再加 -ed 變成 hopped。' },
+  { unit:2, word:'pull', phone:'pʊl', pos:'v.', zh:'拔出；抽出',
+    sent:'The farmer pulled carrots out of the ground and put them in a basket.',
+    blank:'The farmer _____ carrots out of the ground and put them in a basket.', fill:'pulled',
+    sentZh:'農夫把紅蘿蔔從地裡拔出來，放進籃子裡。',
+    explain:'pull（拔出）作動詞，pull...out of 表示「把……從……拉出」，過去式為 pulled。' },
+  { unit:2, word:'lift', phone:'lɪft', pos:'v.', zh:'抬起；舉起（身體部位）',
+    sent:'John lifted his arm high to wave goodbye to his friends.',
+    blank:'John _____ his arm high to wave goodbye to his friends.', fill:'lifted',
+    sentZh:'John 高高舉起手臂向朋友揮手道別。',
+    explain:'lift（抬起）作動詞，過去式字尾加 -ed 變成 lifted。' },
+  { unit:2, word:'tail', phone:'tel', pos:'n.', zh:'尾巴',
+    sent:'Cows and horses swing their tails to keep bugs away from their bodies.',
+    blank:'Cows and horses swing their _____ to keep bugs away from their bodies.', fill:'tails',
+    sentZh:'牛和馬甩動尾巴，把蟲子趕離身體。',
+    explain:'tail（尾巴）是名詞，複數加 -s 變成 tails。' },
+
+  // ── Unit 2 (05/06) ──
+  { unit:2, word:'climb', phone:'klaɪm', pos:'v.', zh:'（笨拙或費力地）爬',
+    sent:'The hunter fell into a big hole in the forest. He climbed up slowly to get out.',
+    blank:'He _____ up slowly to get out.', fill:'climbed',
+    sentZh:'獵人掉進森林裡一個大洞，他慢慢往上爬出來。',
+    explain:'climb（爬）作動詞，climb up 表示「往上爬」，過去式為 climbed。' },
+  { unit:2, word:'call', phone:'kɔl', pos:'v.', zh:'呼喊；喊叫',
+    sent:"At 7 p.m., Jeremy's mom called: \"Dinner's ready!\"",
+    blank:"At 7 p.m., Jeremy's mom _____: \"Dinner's ready!\"", fill:'called',
+    sentZh:'晚上七點，Jeremy 的媽媽喊道：「晚餐好了！」',
+    explain:'call（喊叫）作動詞，過去式字尾加 -ed 變成 called。' },
+  { unit:2, word:'hold', phone:'hold', pos:'v.', zh:'支撐；承受',
+    sent:"The shelf broke because it couldn't hold all the books.",
+    blank:"The shelf broke because it couldn't _____ all the books.", fill:'hold',
+    sentZh:'架子壞了，因為它承受不住所有的書。',
+    explain:'hold（支撐）作動詞，此處表示「承受重量」，不規則三態 hold-held-held。' },
+  { unit:2, word:'weight', phone:'wet', pos:'n.', zh:'重量',
+    sent:'This box of tea bags has a weight of 50 grams.',
+    blank:'This box of tea bags has a _____ of 50 grams.', fill:'weight',
+    sentZh:'這盒茶包的重量是 50 公克。',
+    explain:'weight（重量）是名詞，a weight of 50 grams 表示「重 50 公克」。' },
+
+  // ── Unit 3 (05/07) ──
+  { unit:3, word:'calm', phone:'kɑm', pos:'v.', zh:'（使）平靜；（使）鎮靜',
+    sent:'Baldwin drank some water to calm his thoughts before the interview.',
+    blank:'Baldwin drank some water to _____ his thoughts before the interview.', fill:'calm',
+    sentZh:'Baldwin 在面試前喝了些水來讓自己平靜。',
+    explain:'calm（使平靜）作動詞，calm one’s thoughts 表示「讓思緒平靜」。' },
+  { unit:3, word:'appear', phone:'əˈpɪr', pos:'v.', zh:'出現；呈現',
+    sent:'A rainbow appeared in the sky after the rain stopped.',
+    blank:'A rainbow _____ in the sky after the rain stopped.', fill:'appeared',
+    sentZh:'雨停後，天空出現了一道彩虹。',
+    explain:'appear（出現）作動詞，過去式字尾加 -ed 變成 appeared。' },
+  { unit:3, word:'bitter', phone:'ˈbɪtə', pos:'adj.', zh:'苦的；有苦味的',
+    sent:'This medicine tastes bitter, so children often refuse to take it.',
+    blank:'This medicine tastes _____, so children often refuse to take it.', fill:'bitter',
+    sentZh:'這個藥嚐起來很苦，所以小孩常常拒絕吃。',
+    explain:'bitter（苦的）是形容詞，taste bitter 表示「嚐起來苦」。' },
+  { unit:3, word:'stand out', phone:'stænd aut', pos:'phr.', zh:'突出；出眾',
+    sent:'Carter stands out on the basketball team because he always plays really well.',
+    blank:'Carter _____ on the basketball team because he always plays really well.', fill:'stands out',
+    sentZh:'Carter 在籃球隊裡很出眾，因為他總是表現得很好。',
+    explain:'stand out（出眾）是片語動詞，三單現在式為 stands out，三態 stand-stood-stood。' },
+
+  // ── Unit 3 (05/08) ──
+  { unit:3, word:'liquid', phone:'ˈlɪkwɪd', pos:'n.', zh:'液體',
+    sent:'Camille mixes two cups of liquid—milk and water—into the bowl.',
+    blank:'Camille mixes two cups of _____—milk and water—into the bowl.', fill:'liquid',
+    sentZh:'Camille 把兩杯液體——牛奶和水——倒進碗裡。',
+    explain:'liquid（液體）是名詞，two cups of liquid 表示「兩杯液體」。' },
+  { unit:3, word:'top', phone:'tɑp', pos:'n.', zh:'上層表面',
+    sent:'Anna cleans the top of the box first. Then, she opens it to clean inside.',
+    blank:'Anna cleans the _____ of the box first.', fill:'top',
+    sentZh:'Anna 先清潔箱子的頂部，然後再打開清理裡面。',
+    explain:'top（上層表面）是名詞，the top of the box 表示「箱子的頂部」。' },
+  { unit:3, word:'gently', phone:'ˈdʒɛntlɪ', pos:'adv.', zh:'輕輕地',
+    sent:'The baby is sleeping, so please close the door gently.',
+    blank:'The baby is sleeping, so please close the door _____.', fill:'gently',
+    sentZh:'寶寶在睡覺，所以請輕輕地關門。',
+    explain:'gently（輕輕地）是副詞，修飾動詞 close，表示「輕輕地關」。' },
+  { unit:3, word:'depend on', phone:'dɪˈpɛnd ɑn', pos:'phr.', zh:'取決於；決定於',
+    sent:"Joanna's grade in this class depends on her hard work.",
+    blank:"Joanna's grade in this class _____ her hard work.", fill:'depends on',
+    sentZh:'Joanna 這門課的成績取決於她的努力。',
+    explain:'depend on（取決於）是片語動詞，三單現在式為 depends on。' },
+
+  // ── Unit 4 (05/11) ──
+  { unit:4, word:'order', phone:'ˈɔrdə', pos:'v./n.', zh:'點餐／點的餐點',
+    sent:'Sharon always orders the same food when she visits this restaurant.',
+    blank:'Sharon always _____ the same food when she visits this restaurant.', fill:'orders',
+    sentZh:'Sharon 每次來這家餐廳都點同樣的食物。',
+    explain:'order（點餐）作動詞，三單現在式加 -s 變成 orders；也可作名詞「點的餐點」。' },
+  { unit:4, word:'the charts', phone:'ðə tʃɑrts', pos:'n. pl.', zh:'音樂排行榜',
+    sent:"Taylor Swift's songs are usually on the charts because people listen to them often.",
+    blank:"Taylor Swift's songs are usually on _____ because people listen to them often.", fill:'the charts',
+    sentZh:'Taylor Swift 的歌通常都在排行榜上，因為大家常聽。',
+    explain:'the charts（音樂排行榜）是名詞片語，on the charts 表示「進入排行榜」。' },
+  { unit:4, word:'choose', phone:'tʃuz', pos:'v.', zh:'選擇；挑選',
+    sent:'I choose to stay at home on the weekend and not go out.',
+    blank:'I _____ to stay at home on the weekend and not go out.', fill:'choose',
+    sentZh:'我選擇週末待在家，不出門。',
+    explain:'choose（選擇）作動詞，choose to do 表示「選擇做某事」，不規則三態 choose-chose-chosen。' },
+  { unit:4, word:'popcorn', phone:'ˈpɑpˌkɔrn', pos:'n.', zh:'爆米花',
+    sent:'Lauren always buys popcorn to eat at the movie theater.',
+    blank:'Lauren always buys _____ to eat at the movie theater.', fill:'popcorn',
+    sentZh:'Lauren 總是買爆米花在電影院吃。',
+    explain:'popcorn（爆米花）是不可數名詞，buy popcorn 表示「買爆米花」。' },
+
+  // ── Unit 4 (05/12) ──
+  { unit:4, word:'stop', phone:'stɑp', pos:'v.', zh:'中斷；停止',
+    sent:'My headache finally stopped after I took the medicine.',
+    blank:'My headache finally _____ after I took the medicine.', fill:'stopped',
+    sentZh:'我吃了藥後，頭痛終於停止了。',
+    explain:'stop（停止）作動詞，過去式字尾雙寫 p 再加 -ed 變成 stopped。' },
+  { unit:4, word:'button', phone:'ˈbʌtn̩', pos:'n.', zh:'按鈕',
+    sent:'You need to push this button to turn on the fan.',
+    blank:'You need to push this _____ to turn on the fan.', fill:'button',
+    sentZh:'你需要按這個按鈕來打開電風扇。',
+    explain:'button（按鈕）是名詞，push the button 表示「按下按鈕」。' },
+  { unit:4, word:'completely', phone:'kəmˈplitlɪ', pos:'adv.', zh:'十分地；徹底地',
+    sent:'The room is completely dark. There are no windows or lights in it.',
+    blank:'The room is _____ dark. There are no windows or lights in it.', fill:'completely',
+    sentZh:'這房間完全是暗的，裡面沒有窗戶也沒有燈。',
+    explain:'completely（徹底地）是副詞，修飾形容詞 dark，表示「完全黑暗」。' },
+  { unit:4, word:'fun', phone:'fʌn', pos:'adj.', zh:'有趣的',
+    sent:'This day at the beach was really fun! I really enjoyed every moment.',
+    blank:'This day at the beach was really _____! I really enjoyed every moment.', fill:'fun',
+    sentZh:'這天在海邊真的很好玩！我很享受每一刻。',
+    explain:'fun（有趣的）是形容詞，really fun 表示「非常好玩」。' },
+
+  // ── Unit 5 (05/14) ──
+  { unit:5, word:'develop', phone:'dɪˈvɛləp', pos:'v.', zh:'開發；建設',
+    sent:'The city government plans to develop this land and build a new hospital.',
+    blank:'The city government plans to _____ this land and build a new hospital.', fill:'develop',
+    sentZh:'市政府計劃開發這塊土地，蓋一間新醫院。',
+    explain:'develop（開發）作動詞，develop land 表示「開發土地」。' },
+  { unit:5, word:'area', phone:'ˈɛrɪə', pos:'n.', zh:'地區；區域',
+    sent:'Many people live in this area because it is near the train station.',
+    blank:'Many people live in this _____ because it is near the train station.', fill:'area',
+    sentZh:'很多人住在這個地區，因為它靠近火車站。',
+    explain:'area（地區）是名詞，this area 表示「這個區域」。' },
+  { unit:5, word:'unique', phone:'juˈnik', pos:'adj.', zh:'獨特的；與眾不同的',
+    sent:'People like this singer because of her unique voice. No one else sounds like her.',
+    blank:'People like this singer because of her _____ voice.', fill:'unique',
+    sentZh:'大家喜歡這位歌手是因為她獨特的嗓音，沒有人聽起來像她。',
+    explain:'unique（獨特的）是形容詞，a unique voice 表示「獨一無二的聲音」。' },
+  { unit:5, word:'design', phone:'dɪˈzaɪn', pos:'n./v.', zh:'設計',
+    sent:"Carol likes the design of the new office building. It's very tall and has many windows.",
+    blank:'Carol likes the _____ of the new office building.', fill:'design',
+    sentZh:'Carol 喜歡這棟新辦公大樓的設計，它很高又有很多窗戶。',
+    explain:'design（設計）可作名詞，the design of 表示「……的設計」，也可作動詞。' },
+
+  // ── Unit 5 (05/15) ──
+  { unit:5, word:'popular', phone:'ˈpɑpjələ', pos:'adj.', zh:'受歡迎的',
+    sent:'This song is popular. I hear it on the radio and in stores every day.',
+    blank:'This song is _____. I hear it on the radio and in stores every day.', fill:'popular',
+    sentZh:'這首歌很受歡迎，我每天都在廣播和商店裡聽到。',
+    explain:'popular（受歡迎的）是形容詞，be popular 表示「很受歡迎」。' },
+  { unit:5, word:'lie', phone:'laɪ', pos:'v.', zh:'位處；坐落於…',
+    sent:"The restaurant lies at the end of this road. Keep walking and you'll see it.",
+    blank:'The restaurant _____ at the end of this road.', fill:'lies',
+    sentZh:'那家餐廳位在這條路的盡頭，繼續走就會看到。',
+    explain:'lie（坐落於）作動詞，三單現在式為 lies；此意三態 lie-lay-lain（與「說謊」的 lie 不同）。' },
+  { unit:5, word:'link', phone:'lɪŋk', pos:'n.', zh:'關係；關聯',
+    sent:"The police found a gun. They can't find a link between the gun and any crime, though.",
+    blank:"They can't find a _____ between the gun and any crime.", fill:'link',
+    sentZh:'警方找到一把槍，不過他們找不到這把槍和任何犯罪之間的關聯。',
+    explain:'link（關聯）是名詞，a link between A and B 表示「A 與 B 之間的關聯」。' },
+  { unit:5, word:'language', phone:'ˈlæŋgwɪdʒ', pos:'n.', zh:'語言',
+    sent:'Lina spent years learning a new language from the local people. She speaks it well now.',
+    blank:'Lina spent years learning a new _____ from the local people.', fill:'language',
+    sentZh:'Lina 花了好幾年向當地人學一種新語言，她現在說得很好。',
+    explain:'language（語言）是名詞，a new language 表示「一種新語言」。' },
+
+  // ── Unit 7 (05/19) ── 用戶核對：05/19 為 Unit 7（本月無 Unit 6）
+  { unit:7, word:'cover', phone:'ˈkʌvə', pos:'v.', zh:'覆蓋；遮蔽',
+    sent:'Because the wind was strong, Monica covered her face with a scarf.',
+    blank:'Because the wind was strong, Monica _____ her face with a scarf.', fill:'covered',
+    sentZh:'因為風很大，Monica 用圍巾遮住臉。',
+    explain:'cover（覆蓋）作動詞，cover...with 表示「用……遮住」，過去式為 covered。' },
+  { unit:7, word:'fridge', phone:'frɪdʒ', pos:'n.', zh:'冰箱',
+    sent:'On a summer day, Jennie kept the drinks in the fridge to stay cool.',
+    blank:'On a summer day, Jennie kept the drinks in the _____ to stay cool.', fill:'fridge',
+    sentZh:'在夏天，Jennie 把飲料放在冰箱裡保持冰涼。',
+    explain:'fridge（冰箱）是名詞，in the fridge 表示「在冰箱裡」。' },
+  { unit:7, word:'freezer', phone:'ˈfrizə', pos:'n.', zh:'冷凍庫',
+    sent:'Dylan took the ice cream out of the freezer for dessert.',
+    blank:'Dylan took the ice cream out of the _____ for dessert.', fill:'freezer',
+    sentZh:'Dylan 把冰淇淋從冷凍庫拿出來當甜點。',
+    explain:'freezer（冷凍庫）是名詞，out of the freezer 表示「從冷凍庫拿出」。' },
+  { unit:7, word:'together', phone:'təˈgɛðə', pos:'adv.', zh:'在同一地方',
+    sent:'Bruno collected all his toys and put them together in a box.',
+    blank:'Bruno collected all his toys and put them _____ in a box.', fill:'together',
+    sentZh:'Bruno 收集所有玩具，把它們一起放進一個盒子裡。',
+    explain:'together（在一起）是副詞，put...together 表示「把……放在一起」。' },
+
+  // ── Unit 8 (05/21) ──
+  { unit:8, word:'yell', phone:'jɛl', pos:'v.', zh:'叫喊；吼叫',
+    sent:'Karen yelled loudly at her brother because he broke her favorite toy.',
+    blank:'Karen _____ loudly at her brother because he broke her favorite toy.', fill:'yelled',
+    sentZh:'Karen 對她弟弟大聲吼叫，因為他弄壞了她最喜歡的玩具。',
+    explain:'yell（吼叫）作動詞，yell at someone 表示「對某人大吼」，過去式為 yelled。' },
+  { unit:8, word:'monster', phone:'ˈmɑnstə', pos:'n.', zh:'怪物；怪獸',
+    sent:'When I was young, I was worried about a monster under my bed.',
+    blank:'When I was young, I was worried about a _____ under my bed.', fill:'monster',
+    sentZh:'我小時候很擔心床底下有怪物。',
+    explain:'monster（怪物）是名詞，a monster under the bed 表示「床底下的怪物」。' },
+  { unit:8, word:'increase', say:'to increase', audio:'https://api.dictionaryapi.dev/media/pronunciations/en/increase-us.mp3', phone:'ɪnˈkris', pos:'v.', zh:'提高；增加',
+    sent:'You can increase your vocabulary by reading English books every day.',
+    blank:'You can _____ your vocabulary by reading English books every day.', fill:'increase',
+    sentZh:'你可以靠每天閱讀英文書來增加字彙量。',
+    explain:'increase（增加）作動詞，increase one’s vocabulary 表示「增加字彙量」。' },
+  { unit:8, word:'cause', phone:'kɔz', pos:'n.', zh:'原因；起因',
+    sent:'The main cause of the car accident was the very heavy rain.',
+    blank:'The main _____ of the car accident was the very heavy rain.', fill:'cause',
+    sentZh:'這場車禍的主要原因是非常大的雨。',
+    explain:'cause（原因）是名詞，the cause of 表示「……的起因」。' },
+
+  // ── Unit 8 (05/22) ──
+  { unit:8, word:'stage', phone:'stedʒ', pos:'n.', zh:'階段',
+    sent:'Jack successfully entered the final stage of the game after he won three rounds.',
+    blank:'Jack successfully entered the final _____ of the game after he won three rounds.', fill:'stage',
+    sentZh:'Jack 贏了三回合後，成功進入比賽的最後階段。',
+    explain:'stage（階段）是名詞，the final stage 表示「最後階段」。' },
+  { unit:8, word:'affect', say:'to affect', audio:'https://ssl.gstatic.com/dictionary/static/sounds/oxford/affect--_us_1.mp3', phone:'əˈfɛkt', pos:'v.', zh:'影響',
+    sent:"Lisa's poor exam score didn't affect her. She went home directly to study more.",
+    blank:"Lisa's poor exam score didn't _____ her.", fill:'affect',
+    sentZh:'Lisa 糟糕的考試成績沒有影響她，她直接回家更用功讀書。',
+    explain:'affect（影響）作動詞，後直接接受詞，表示「影響某人／某事」。' },
+  { unit:8, word:'adult', phone:'əˈdʌlt', pos:'n.', zh:'成年人',
+    sent:'Marlene liked drawing as a child, and she became an artist as an adult.',
+    blank:'Marlene liked drawing as a child, and she became an artist as an _____.', fill:'adult',
+    sentZh:'Marlene 小時候喜歡畫畫，長大成人後成了藝術家。',
+    explain:'adult（成年人）是名詞，as an adult 表示「成年後」。' },
+  { unit:8, word:'regular', phone:'ˈrɛgjələ', pos:'adj.', zh:'固定的；有規律的',
+    sent:'The company holds regular meetings every month to discuss progress.',
+    blank:'The company holds _____ meetings every month to discuss progress.', fill:'regular',
+    sentZh:'這家公司每個月固定開會討論進度。',
+    explain:'regular（固定的）是形容詞，regular meetings 表示「定期會議」。' },
+
+  // ── Unit 9 (05/25) ──
+  { unit:9, word:'store', phone:'stor', pos:'v.', zh:'保管；存放',
+    sent:'Summer is coming, so Mag stores her winter clothes in a box.',
+    blank:'Summer is coming, so Mag _____ her winter clothes in a box.', fill:'stores',
+    sentZh:'夏天要到了，所以 Mag 把冬天的衣服存放在一個箱子裡。',
+    explain:'store（存放）作動詞，三單現在式加 -s 變成 stores。' },
+  { unit:9, word:'support', phone:'səˈport', pos:'v.', zh:'支持；贊成',
+    sent:'Leonard has a new idea at work. His boss supports it and lets him try it.',
+    blank:'His boss _____ it and lets him try it.', fill:'supports',
+    sentZh:'Leonard 在工作上有個新點子，他的老闆支持並讓他試試看。',
+    explain:'support（支持）作動詞，三單現在式加 -s 變成 supports。' },
+  { unit:9, word:'argue', phone:'ˈɑrgju', pos:'v.', zh:'主張；（提出理由）論說',
+    sent:'The workers argued they should get higher pay because of their excellent work.',
+    blank:'The workers _____ they should get higher pay because of their excellent work.', fill:'argued',
+    sentZh:'工人們主張，因為工作表現優異，他們應該得到更高的薪水。',
+    explain:'argue（主張）作動詞，argue (that)... 表示「主張……」，過去式為 argued。' },
+  { unit:9, word:'control', phone:'kənˈtrol', pos:'v.', zh:'克制',
+    sent:'Donna controls her emotions well, so she never gets angry easily.',
+    blank:'Donna _____ her emotions well, so she never gets angry easily.', fill:'controls',
+    sentZh:'Donna 很會克制情緒，所以她從不輕易生氣。',
+    explain:'control（克制）作動詞，control one’s emotions 表示「控制情緒」，三單為 controls。' },
+
+  // ── Unit 10 (05/26) ──
+  { unit:10, word:'temple', phone:'ˈtɛmpl', pos:'n.', zh:'廟宇；寺院',
+    sent:'Dillon went to the temple to pray for his health.',
+    blank:'Dillon went to the _____ to pray for his health.', fill:'temple',
+    sentZh:'Dillon 去廟裡為他的健康祈禱。',
+    explain:'temple（廟宇）是名詞，go to the temple 表示「去廟裡」。' },
+  { unit:10, word:'sailor', phone:'ˈselə', pos:'n.', zh:'水手；船員',
+    sent:'The old sailor told stories about his early days at sea.',
+    blank:'The old _____ told stories about his early days at sea.', fill:'sailor',
+    sentZh:'那位老水手講述他早年在海上的故事。',
+    explain:'sailor（水手）是名詞，the old sailor 表示「那位老水手」。' },
+  { unit:10, word:'religious', phone:'rɪˈlɪdʒəs', pos:'adj.', zh:'宗教的',
+    sent:"Mia's family follow religious customs such as going to church on Sunday.",
+    blank:"Mia's family follow _____ customs such as going to church on Sunday.", fill:'religious',
+    sentZh:'Mia 一家遵循宗教習俗，例如週日上教堂。',
+    explain:'religious（宗教的）是形容詞，religious customs 表示「宗教習俗」。' },
+  { unit:10, word:'event', phone:'ɪˈvɛnt', pos:'n.', zh:'活動；事件',
+    sent:'This music event happens every year, so Luka decided to join in next year.',
+    blank:'This music _____ happens every year, so Luka decided to join in next year.', fill:'event',
+    sentZh:'這個音樂活動每年都會舉辦，所以 Luka 決定明年參加。',
+    explain:'event（活動）是名詞，a music event 表示「一場音樂活動」。' },
+
+  // ── Unit 10 (05/27) ──
+  { unit:10, word:'purpose', phone:'ˈpɝpəs', pos:'n.', zh:'目的；原因',
+    sent:'The purpose of this trip is to visit the museum and learn about history.',
+    blank:'The _____ of this trip is to visit the museum and learn about history.', fill:'purpose',
+    sentZh:'這趟旅行的目的是參觀博物館、認識歷史。',
+    explain:'purpose（目的）是名詞，the purpose of 表示「……的目的」。' },
+  { unit:10, word:'bless', phone:'blɛs', pos:'v.', zh:'保佑；賜福',
+    sent:'Kenny asked the gods to bless him and keep him safe on his trip.',
+    blank:'Kenny asked the gods to _____ him and keep him safe on his trip.', fill:'bless',
+    sentZh:'Kenny 祈求神明保佑他，讓他旅途平安。',
+    explain:'bless（保佑）作動詞，bless someone 表示「保佑某人」；名詞為 blessing（祝福）。' },
+  { unit:10, word:'kilometer', phone:'ˈkɪləˌmitə', pos:'n.', zh:'公里',
+    sent:'My dad runs five kilometers in the mountains every morning.',
+    blank:'My dad runs five _____ in the mountains every morning.', fill:'kilometers',
+    sentZh:'我爸爸每天早上在山裡跑五公里。',
+    explain:'kilometer（公里）是名詞，複數加 -s 變成 kilometers。' },
+  { unit:10, word:'offer', phone:'ˈɔfə', pos:'v.', zh:'提供；給予',
+    sent:'The hotel offers free breakfast to its guests.',
+    blank:'The hotel _____ free breakfast to its guests.', fill:'offers',
+    sentZh:'這家飯店提供免費早餐給住客。',
+    explain:'offer（提供）作動詞，三單現在式加 -s 變成 offers。' },
+
+  // ── Unit 11 (05/28) ──
+  { unit:11, word:'personality', phone:'ˌpɝsn̩ˈælətɪ', pos:'n.', zh:'個性；性格',
+    sent:"Hazel is always shy around new people. It's part of her personality.",
+    blank:"Hazel is always shy around new people. It's part of her _____.", fill:'personality',
+    sentZh:'Hazel 在陌生人面前總是很害羞，這是她個性的一部分。',
+    explain:'personality（個性）是名詞，part of one’s personality 表示「個性的一部分」。' },
+  { unit:11, word:'energetic', phone:'ˌɛnəˈdʒɛtɪk', pos:'adj.', zh:'精力充沛的',
+    sent:'The children were still energetic after they ran around the park all afternoon.',
+    blank:'The children were still _____ after they ran around the park all afternoon.', fill:'energetic',
+    sentZh:'孩子們在公園裡跑了一整個下午，仍然精力充沛。',
+    explain:'energetic（精力充沛的）是形容詞，stay energetic 表示「保持活力」。' },
+  { unit:11, word:'train', phone:'tren', pos:'v.', zh:'訓練；培訓',
+    sent:'Luna trained her parrot to say "hello" and sing the birthday song.',
+    blank:'Luna _____ her parrot to say "hello" and sing the birthday song.', fill:'trained',
+    sentZh:'Luna 訓練她的鸚鵡說「hello」和唱生日歌。',
+    explain:'train（訓練）作動詞，train...to do 表示「訓練……做某事」，過去式為 trained。' },
+  { unit:11, word:'partner', phone:'ˈpɑrtnə', pos:'n.', zh:'搭檔；夥伴',
+    sent:'Laura is my tennis partner. We always play tennis together after school.',
+    blank:'Laura is my tennis _____.', fill:'partner',
+    sentZh:'Laura 是我的網球搭檔，我們放學後總是一起打網球。',
+    explain:'partner（搭檔）是名詞，a tennis partner 表示「網球搭檔」。' },
+
+  // ── Unit 11 (05/29) ──
+  { unit:11, word:'skill', phone:'skɪl', pos:'n.', zh:'技能；技巧',
+    sent:"Zak's guitar skills are getting better because he practices every day.",
+    blank:"Zak's guitar _____ are getting better because he practices every day.", fill:'skills',
+    sentZh:'Zak 的吉他技巧越來越好，因為他每天練習。',
+    explain:'skill（技能）是名詞，複數加 -s 變成 skills；guitar skills 表示「吉他技巧」。' },
+  { unit:11, word:'calm', phone:'kɑm', pos:'adj.', zh:'冷靜的',
+    sent:'The clerk was calm during the earthquake and helped everyone leave safely.',
+    blank:'The clerk was _____ during the earthquake and helped everyone leave safely.', fill:'calm',
+    sentZh:'地震時那位店員很冷靜，幫助大家安全離開。',
+    explain:'calm（冷靜的）是形容詞，be／stay calm 表示「保持鎮定」（此處與動詞「使平靜」不同）。' },
+  { unit:11, word:'challenge', phone:'ˈtʃælɪndʒ', pos:'n.', zh:'挑戰；難題',
+    sent:'Finishing the history report in two days will be a big challenge for me.',
+    blank:'Finishing the history report in two days will be a big _____ for me.', fill:'challenge',
+    sentZh:'兩天內完成歷史報告對我來說會是一大挑戰。',
+    explain:'challenge（挑戰）是名詞，a big challenge 表示「一大挑戰」。' },
+  { unit:11, word:'improve', phone:'ɪmˈpruv', pos:'v.', zh:'改善；增進',
+    sent:'To improve your math grade, you should study hard and do your homework.',
+    blank:'To _____ your math grade, you should study hard and do your homework.', fill:'improve',
+    sentZh:'為了提升你的數學成績，你應該努力讀書並做作業。',
+    explain:'improve（改善）作動詞，improve one’s grade 表示「提升成績」。' },
+];
+
+// ── STATE ─────────────────────────────────────────
+let mode = 'vocab';
+let selectedUnit = 0;
+// session stats — 只有重新整理頁面才歸零
+let sessionTotal = 0;
+let sessionCorrect = 0;
+
+// per-quiz stats — 每次 init() 重置
+let questions = [];
+let currentQ = 0;
+let score = 0;
+let wrongList = [];
+let answered = false;
+
+// ── TTS ──────────────────────────────────────────
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  setTimeout(() => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = 0.75;
+    u.pitch = 1;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v => v.lang === 'en-US' && /google|microsoft/i.test(v.name)) ||
+              vs.find(v => v.lang === 'en-US') ||
+              vs.find(v => v.lang.startsWith('en'));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }, 120);
+}
+
+// ── AUDIO / SPEAK ────────────────────────────────
+// 破音字（refuse / affect / increase…）有 audio 欄位 → 播真人字典錄音；失敗則退回瀏覽器語音
+function playAudio(url, fallbackText) {
+  try {
+    const a = new Audio(url);
+    a.play().catch(() => speak(fallbackText));
+  } catch (e) { speak(fallbackText); }
+}
+function playWord(q) {
+  if (q.audio) playAudio(q.audio, q.say || q.word);
+  else speak(q.say || q.word);
+}
+
+// ── HELPERS ──────────────────────────────────────
+function speakEl(el) {
+  if (el.dataset.audio) playAudio(el.dataset.audio, el.dataset.speak);
+  else speak(el.dataset.speak);
+}
+function blankSpeak(q) { return q.blank.replace(/\s*_____\s*/, ', , '); }
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function getPool() {
+  return selectedUnit === 0 ? VOCAB : VOCAB.filter(v => v.unit === selectedUnit);
+}
+
+function getWrongZh(excludeZh, excludeWord) {
+  // 排除同義（zh）也排除同形字（word）→ 例如 lie/說謊 不會把 lie/坐落於 當干擾選項
+  return shuffle(VOCAB.filter(v => v.zh !== excludeZh && v.word !== excludeWord)).slice(0, 3).map(v => v.zh);
+}
+
+function getWrongFill(excludeFill, excludeWord) {
+  return shuffle(VOCAB.filter(v => v.fill !== excludeFill && v.word !== excludeWord))
+    .slice(0, 3).map(v => v.fill);
+}
+
+// ── UNIT PILLS ───────────────────────────────────
+function buildUnitPills() {
+  const units = [...new Set(VOCAB.map(v => v.unit))].sort((a, b) => a - b);
+  const container = document.getElementById('unit-pills');
+  container.innerHTML =
+    `<button onclick="selectUnit(0)" id="unit-pill-0" class="unit-pill active text-xs font-bold px-2.5 py-1 rounded-full border border-blue-500 text-blue-300 bg-blue-600">全部</button>` +
+    units.map(u =>
+      `<button onclick="selectUnit(${u})" id="unit-pill-${u}" class="unit-pill text-xs font-bold px-2.5 py-1 rounded-full border border-slate-600 text-slate-300 bg-slate-800">U${u}</button>`
+    ).join('');
+}
+
+function selectUnit(u) {
+  selectedUnit = u;
+  document.querySelectorAll('.unit-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('unit-pill-' + u).classList.add('active');
+  init();
+}
+
+// ── MODE ─────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  const tv = document.getElementById('tab-vocab');
+  const ts = document.getElementById('tab-sentence');
+  tv.className = 'mode-tab flex-1 text-xs font-bold py-2 rounded-lg ' + (m === 'vocab' ? 'bg-blue-600 text-white' : 'text-slate-400');
+  ts.className = 'mode-tab flex-1 text-xs font-bold py-2 rounded-lg ' + (m === 'sentence' ? 'bg-blue-600 text-white' : 'text-slate-400');
+  init();
+}
+
+// ── INIT ─────────────────────────────────────────
+function init(pool) {
+  questions = shuffle(pool || getPool());
+  currentQ = 0;
+  score = 0;
+  wrongList = [];
+  answered = false;
+  document.getElementById('done-screen').classList.add('hidden');
+  document.getElementById('quiz-area').classList.remove('hidden');
+  updateScore();
+  showQ();
+}
+
+function restart(wrongOnly) {
+  if (wrongOnly && wrongList.length > 0) {
+    init(wrongList);
+  } else {
+    init();
+  }
+}
+
+// ── SHOW QUESTION ────────────────────────────────
+function showQ() {
+  if (currentQ >= questions.length) { showDone(); return; }
+  answered = false;
+  const q = questions[currentQ];
+
+  document.getElementById('feedback').classList.add('hidden');
+  document.getElementById('next-btn').classList.add('hidden');
+
+  // Progress
+  const pct = (currentQ / questions.length) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('q-counter').textContent = `${currentQ + 1}/${questions.length}`;
+
+  // Animate card
+  const card = document.getElementById('q-card');
+  card.classList.remove('fade-in');
+  void card.offsetWidth;
+  card.classList.add('fade-in');
+
+  if (mode === 'vocab') {
+    // English word → pick Chinese meaning
+    document.getElementById('q-content').innerHTML = `
+      <p class="text-slate-500 text-xs mb-3 font-bold">Unit ${q.unit} &nbsp;·&nbsp; ${q.pos}</p>
+      <div class="flex items-center justify-center gap-3 mb-2">
+        <p class="text-white font-extrabold text-3xl tracking-wide">${q.word}</p>
+        <span data-speak="${q.say || q.word}" data-audio="${q.audio || ''}" onclick="speakEl(this)" class="speak-btn text-2xl text-slate-500 hover:text-blue-400" title="發音">🔊</span>
+      </div>
+      <p class="text-slate-400 text-sm font-mono">[${q.phone}]</p>
+      <p class="text-slate-500 text-xs mt-3">選出正確的中文意思</p>
+    `;
+    const opts = shuffle([q.zh, ...getWrongZh(q.zh, q.word)]);
+    document.getElementById('options').innerHTML = opts.map(opt => `
+      <button data-val="${opt.replace(/"/g, '&quot;')}"
+        onclick="answer(this)"
+        class="opt-btn bg-slate-700 border-slate-600 text-white rounded-xl py-4 px-3 text-sm font-medium text-left leading-snug">
+        ${opt}
+      </button>`).join('');
+    // Auto-speak
+    setTimeout(() => playWord(q), 350);
+
+  } else {
+    // Sentence fill-in
+    const highlighted = q.blank.replace(/_____/, '<span class="text-blue-300 font-extrabold text-base">_____</span>');
+    document.getElementById('q-content').innerHTML = `
+      <p class="text-slate-500 text-xs mb-3 font-bold">Unit ${q.unit} &nbsp;·&nbsp; 句子填空</p>
+      <p class="text-white text-sm leading-relaxed mb-4 text-left">${highlighted}</p>
+      <div class="flex justify-center">
+        <span data-speak="${blankSpeak(q).replace(/"/g,'&quot;')}" onclick="speakEl(this)" class="speak-btn inline-flex items-center gap-1.5 text-slate-400 hover:text-blue-400 text-xs border border-slate-600 rounded-lg px-3 py-1.5">
+          🔊 <span>聽句子</span>
+        </span>
+      </div>
+    `;
+    const opts = shuffle([q.fill, ...getWrongFill(q.fill, q.word)]);
+    document.getElementById('options').innerHTML = opts.map(opt => `
+      <button data-val="${opt.replace(/"/g, '&quot;')}"
+        onclick="answer(this)"
+        class="opt-btn bg-slate-700 border-slate-600 text-white rounded-xl py-4 px-3 text-sm font-medium text-center">
+        ${opt}
+      </button>`).join('');
+    // Auto-speak sentence (without the blank word)
+    setTimeout(() => speak(blankSpeak(q)), 400);
+  }
+}
+
+// ── ANSWER ───────────────────────────────────────
+function answer(btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const chosen = btn.dataset.val;
+  const correct = mode === 'vocab' ? q.zh : q.fill;
+  const isRight = chosen === correct;
+  // 解析直接讀 q（句意 + 文法），避免同形字（如 calm / lie）以 word 當 key 撞名
+  const meta = mode === 'sentence' ? q : {};
+
+  document.querySelectorAll('.opt-btn').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.val === correct) b.classList.add(isRight && b === btn ? 'correct' : 'reveal');
+  });
+  if (!isRight) { btn.classList.remove('reveal'); btn.classList.add('wrong'); }
+
+  if (isRight) { score++; sessionCorrect++; } else { wrongList.push(q); }
+  sessionTotal++;
+  updateScore();
+
+  // Feedback
+  const fb   = document.getElementById('feedback');
+  const icon = document.getElementById('feedback-icon');
+  const text = document.getElementById('feedback-text');
+  const sub  = document.getElementById('feedback-sub');
+  fb.classList.remove('hidden');
+
+  if (isRight) {
+    icon.textContent = '✅';
+    text.textContent = '答對了！';
+    text.className = 'font-bold text-base mb-2 text-green-400';
+    sub.innerHTML = mode === 'vocab'
+      ? `<span class="font-bold text-white">${q.word}</span> = <span class="text-green-300">${q.zh}</span>`
+      : `<em class="not-italic text-slate-300">${q.sent}</em><p class="text-slate-400 text-xs mt-2 text-left">${meta.sentZh || ''}</p><p class="text-blue-300 text-xs mt-2 text-left">💡 ${meta.explain || ''}</p>`;
+  } else {
+    icon.textContent = '❌';
+    text.textContent = '答錯了';
+    text.className = 'font-bold text-base mb-2 text-red-400';
+    sub.innerHTML = mode === 'vocab'
+      ? `正確答案：<span class="text-green-400 font-bold">${correct}</span><br><span class="text-slate-400 text-xs">${q.word} = ${q.zh}</span>`
+      : `正確答案：<span class="text-green-400 font-bold">${correct}</span><br><em class="not-italic text-slate-400 text-xs">${q.sent}</em><p class="text-slate-400 text-xs mt-2 text-left">${meta.sentZh || ''}</p><p class="text-blue-300 text-xs mt-2 text-left">💡 ${meta.explain || ''}</p>`;
+  }
+
+  // Speak word in vocab mode
+  if (mode === 'vocab') setTimeout(() => playWord(q), 200);
+
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+// ── NEXT ─────────────────────────────────────────
+function nextQ() {
+  currentQ++;
+  showQ();
+}
+
+// ── DONE ─────────────────────────────────────────
+function showDone() {
+  document.getElementById('quiz-area').classList.add('hidden');
+  document.getElementById('done-screen').classList.remove('hidden');
+  const total = questions.length;
+  const wrongCount = total - score;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+  document.getElementById('fs-total').textContent = total;
+  document.getElementById('fs-correct').textContent = score;
+  document.getElementById('fs-wrong').textContent = wrongCount;
+  const rank = pct >= 90 ? '🌟 太強了！完美成績！' : pct >= 70 ? '👍 很棒！繼續保持！' : pct >= 50 ? '💪 不錯，再衝一次！' : '📚 多練幾次，你會進步的！';
+  document.getElementById('final-rank').textContent = rank;
+
+  // 填錯題區內容（區塊永遠在 DOM 裡）
+  const wrongInner = document.getElementById('wrong-inner');
+  const wrongTitle = document.getElementById('wrong-title');
+  const wrongListEl = document.getElementById('wrong-list');
+
+  if (wrongList.length === 0) {
+    wrongInner.style.background = '#0f2a1a';
+    wrongInner.style.borderColor = '#16a34a';
+    wrongTitle.style.color = '#86efac';
+    wrongTitle.textContent = '🎉 全部答對！太強了！';
+    wrongListEl.innerHTML = '';
+  } else {
+    wrongInner.style.background = '#3b0d0d';
+    wrongInner.style.borderColor = '#991b1b';
+    wrongTitle.style.color = '#fca5a5';
+    wrongTitle.innerHTML = '❌ 答錯 ' + wrongList.length + ' 題，再練一次！' +
+      '&nbsp;<button onclick="restart(true)" style="background:#dc2626;color:#fff;font-weight:700;font-size:12px;padding:6px 12px;border-radius:8px;border:none;cursor:pointer;margin-left:8px">再來一次 →</button>';
+    wrongListEl.innerHTML = wrongList.map(function(q) {
+      return '<div style="display:flex;align-items:center;gap:8px;background:#1e293b;border-radius:8px;padding:8px 12px">' +
+        '<span data-speak="' + (q.say || q.word) + '" data-audio="' + (q.audio || '') + '" onclick="speakEl(this)" style="font-size:18px;cursor:pointer;flex-shrink:0">🔊</span>' +
+        '<span style="color:#fff;font-weight:700;font-size:14px">' + q.word + '</span>' +
+        '<span style="color:#64748b;font-size:12px;font-family:monospace">[' + q.phone + ']</span>' +
+        '<span style="margin-left:auto;color:#fda4af;font-size:14px">' + q.zh + '</span>' +
+        '</div>';
+    }).join('');
+  }
+}
+
+// ── SCORE ────────────────────────────────────────
+function updateScore() {
+  document.getElementById('stat-total').textContent = sessionTotal;
+  document.getElementById('stat-correct').textContent = sessionCorrect;
+  document.getElementById('stat-wrong').textContent = sessionTotal - sessionCorrect;
+}
+
+// ── START ─────────────────────────────────────────
+buildUnitPills();
+init();
+</script>
+</body>
+</html>
